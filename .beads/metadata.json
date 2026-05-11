@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "server",
+  "dolt_database": "athletic_records",
+  "project_id": "29d4d33f-d128-4180-ae20-f217df5ef392"
+}
