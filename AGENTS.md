@@ -1,26 +1,27 @@
 # Project Plan: Athletic Record System
 
 ## Goal
-To scaffold a decoupled, full-stack web application that functions as a historical record system for athletic and swimming events. The system must maintain highly relational data integrity across competitors, multiple organizations, and event-specific attempts/metrics.
+To scaffold a decoupled, full-stack web application that functions as a historical record system for athletic and swimming events. The system must maintain highly relational data integrity across competitors, multiple organizations, and event-specific results.
 
 ## Architectural Decisions
 1.  **Decoupling:** Backend (FastAPI/Python) and Frontend (React/Vite) will operate on separate deployment paths.
 2.  **Database:** PostgreSQL using SQLAlchemy ORM for type safety and migration management.
-3.  **Data Model Focus:** The schema explicitly models the many-to-many relationship between `Competitors` and `Organizations`, and the one-to-many relationship of `Metrics` to `Attempts`.
+3.  **Data Model Focus:** Organisations own competitions (instanced by year), each with event configs (templated from competition types). Results are recorded per competitor per event instance, with support for multiple attempts and configurable scoring.
 
-## Implementation Stages (Build Plan)
-1.  **Environment Setup:** Finalize dependency installation (`uv add` or `pip`) in the `backend` directory.
-2.  **Schema & Models:** Write SQLAlchemy models in `backend/models.py`, defining all necessary tables and relationships (including the Junction Tables: `Competitor_Organization_Link`, `Organization_Membership`).
-3.  **Database Migration:** Use Alembic to create the initial migration script based on the defined schema.
-4.  **Backend Core API:** Implement the foundational CRUD logic in the `backend/main.py` (or routing files) for:
-    *   Authentication (`/auth/login`, `/auth/register`).
-    *   Resource Management (Organizations, Competitors, Events).
-    *   Core Logging Action: Submitting and validating a `Metric` to an `Attempt`.
-5.  **Frontend Scaffolding:** Create the necessary React components structure in `frontend/src/components` and define the initial routes in `frontend/src/App.jsx` pointing to the core API endpoints.
-6.  **Testing:** Plan for unit tests on the service layer logic.
+## Implementation Stages
+1.  **Schema & Models:** SQLAlchemy models for Organisation, CompetitionType, EventTemplate, Competition, EventConfig, CompetitionInstance, EventInstance, Competitor, Result.
+2.  **Database Migration:** Alembic migration to create all tables.
+3.  **Backend API:** FastAPI CRUD endpoints for all resources, ranking computation per event instance, global leaderboard per organisation.
+4.  **Frontend Pages:** Dashboard (orgs), OrgDetail (competitions + competitors), CompetitionPage (event configs + instances), CompetitionInstancePage (events + results + rankings), CompetitionTypes (types + templates).
 
 ## Next Steps
-Awaiting approval to proceed with Stage 1 & 2 (Schema & Models).
+- Leaderboard page (global across instances)
+- Organisation icon upload
+- Auth/registration
+
+## Rules
+
+- Keep README.md up to date with any setup, architecture, or usage changes. Update it whenever you add, remove, or modify features that affect how a new developer would understand or run the project.
 
 <!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:ca08a54f -->
 ## Beads Issue Tracker
@@ -39,6 +40,7 @@ bd close <id>         # Complete work
 ### Rules
 
 - Use `bd` for ALL task tracking — do NOT use TodoWrite, TaskCreate, or markdown TODO lists
+- Plan work with beads issues BEFORE building anything
 - Run `bd prime` for detailed command reference and session close protocol
 - Use `bd remember` for persistent knowledge — do NOT use MEMORY.md files
 
