@@ -32,7 +32,7 @@ function CompetitorList() {
 
   return (
     <div>
-      <Typography variant="h4" sx={{ color: 'black' }}>Competitors</Typography>
+      <Typography variant="h4" >Competitors</Typography>
       <Button variant="contained" onClick={() => setOpen(true)}>Add Competitor</Button>
       <List>
         {competitors.map(c => (
@@ -43,7 +43,7 @@ function CompetitorList() {
       </List>
 
       <Dialog open={open} onClose={() => setOpen(false)}>
-        <DialogTitle sx={{ color: 'black' }}>Add Competitor</DialogTitle>
+        <DialogTitle >Add Competitor</DialogTitle>
         <DialogContent>
           <TextField
             autoFocus

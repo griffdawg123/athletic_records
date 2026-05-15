@@ -1,14 +1,17 @@
 import { Typography, Card, CardContent, CardActionArea, Grid, Button, Dialog, DialogTitle, DialogContent, TextField, DialogActions } from '@mui/material'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useOrg } from '../OrgContext'
 
 function Dashboard() {
   const [orgs, setOrgs] = useState([])
   const [open, setOpen] = useState(false)
   const [name, setName] = useState('')
   const navigate = useNavigate()
+  const { setOrg } = useOrg()
 
   useEffect(() => {
+    setOrg(null)
     fetch('http://localhost:8000/organizations')
       .then(res => res.json())
       .then(setOrgs)
@@ -30,7 +33,7 @@ function Dashboard() {
 
   return (
     <div>
-      <Typography variant="h4" sx={{ color: 'black' }}>My Organisations</Typography>
+      <Typography variant="h4" >My Organisations</Typography>
       <Button variant="contained" onClick={() => setOpen(true)} sx={{ mb: 2 }}>New Organisation</Button>
       <Grid container spacing={2}>
         {orgs.map(org => (
@@ -38,7 +41,7 @@ function Dashboard() {
             <Card>
               <CardActionArea onClick={() => navigate(`/organizations/${org.id}`)}>
                 <CardContent>
-                  <Typography variant="h6" sx={{ color: 'black' }}>{org.icon || '🏫'} {org.name}</Typography>
+                  <Typography variant="h6" >{org.icon || '🏫'} {org.name}</Typography>
                 </CardContent>
               </CardActionArea>
             </Card>
@@ -47,7 +50,7 @@ function Dashboard() {
       </Grid>
 
       <Dialog open={open} onClose={() => setOpen(false)}>
-        <DialogTitle sx={{ color: 'black' }}>New Organisation</DialogTitle>
+        <DialogTitle >New Organisation</DialogTitle>
         <DialogContent>
           <TextField autoFocus label="Name" fullWidth sx={{ mt: 1 }} value={name} onChange={e => setName(e.target.value)} />
         </DialogContent>

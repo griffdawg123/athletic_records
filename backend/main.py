@@ -47,6 +47,7 @@ class EventTemplateCreate(BaseModel):
     score_type: str
     scoring_method: str
     max_attempts: int
+    unit: Optional[str] = None
 
 class CompetitionCreate(BaseModel):
     org_id: int
@@ -59,6 +60,7 @@ class EventConfigCreate(BaseModel):
     scoring_method: str
     max_attempts: int
     sort_order: int
+    unit: Optional[str] = None
 
 class CompetitionInstanceCreate(BaseModel):
     competition_id: int
@@ -69,12 +71,14 @@ class EventInstanceCreate(BaseModel):
     event_config_id: int
     heat: Optional[str] = None
     year_group: Optional[str] = None
+    gender: Optional[str] = None
 
 class CompetitorCreate(BaseModel):
     org_id: int
     first_name: str
     last_name: str
-    date_of_birth: Optional[str] = None
+    birth_year: Optional[int] = None
+    gender: Optional[str] = None
 
 class ResultCreate(BaseModel):
     event_instance_id: int
@@ -192,6 +196,7 @@ def seed_event_configs(comp_id: int, competition_type_id: int, db: Session = Dep
             scoring_method=t.scoring_method,
             max_attempts=t.max_attempts,
             sort_order=t.sort_order if hasattr(t, 'sort_order') else 0,
+            unit=t.unit if hasattr(t, 'unit') else None,
         )
         db.add(config)
         configs.append(config)
@@ -203,6 +208,25 @@ def seed_event_configs(comp_id: int, competition_type_id: int, db: Session = Dep
 @app.get("/event-configs/by-competition/{competition_id}")
 def list_event_configs(competition_id: int, db: Session = Depends(get_db)):
     return db.query(EventConfig).filter(EventConfig.competition_id == competition_id).order_by(EventConfig.sort_order).all()
+
+@app.get("/event-configs/names/by-org/{org_id}")
+def get_event_config_names(org_id: int, db: Session = Depends(get_db)):
+    configs = db.query(EventConfig).join(Competition).filter(Competition.org_id == org_id).all()
+    names = sorted(set(c.name for c in configs))
+    return names
+
+@app.delete("/event-configs/{ec_id}")
+def delete_event_config(ec_id: int, db: Session = Depends(get_db)):
+    db_obj = db.query(EventConfig).filter(EventConfig.id == ec_id).first()
+    if not db_obj:
+        return {"error": "Not found"}
+    eis = db.query(EventInstance).filter(EventInstance.event_config_id == ec_id).all()
+    for ei in eis:
+        db.query(Result).filter(Result.event_instance_id == ei.id).delete()
+    db.query(EventInstance).filter(EventInstance.event_config_id == ec_id).delete()
+    db.delete(db_obj)
+    db.commit()
+    return {"ok": True}
 
 
 # --- Competition Instances ---
@@ -230,6 +254,19 @@ def close_competition_instance(ci_id: int, db: Session = Depends(get_db)):
     db.commit()
     return db_obj
 
+@app.delete("/competition-instances/{ci_id}")
+def delete_competition_instance(ci_id: int, db: Session = Depends(get_db)):
+    db_obj = db.query(CompetitionInstance).filter(CompetitionInstance.id == ci_id).first()
+    if not db_obj:
+        return {"error": "Not found"}
+    eis = db.query(EventInstance).filter(EventInstance.competition_instance_id == ci_id).all()
+    for ei in eis:
+        db.query(Result).filter(Result.event_instance_id == ei.id).delete()
+    db.query(EventInstance).filter(EventInstance.competition_instance_id == ci_id).delete()
+    db.delete(db_obj)
+    db.commit()
+    return {"ok": True}
+
 
 # --- Event Instances ---
 
@@ -252,6 +289,28 @@ def close_event_instance(ei_id: int, db: Session = Depends(get_db)):
     db.commit()
     return db_obj
 
+@app.delete("/event-instances/{ei_id}")
+def delete_event_instance(ei_id: int, db: Session = Depends(get_db)):
+    db_obj = db.query(EventInstance).filter(EventInstance.id == ei_id).first()
+    if not db_obj:
+        return {"error": "Not found"}
+    db.query(Result).filter(Result.event_instance_id == ei_id).delete()
+    db.delete(db_obj)
+    db.commit()
+    return {"ok": True}
+
+
+# --- Reset ---
+
+@app.delete("/reset")
+def reset_event_data(db: Session = Depends(get_db)):
+    db.query(Result).delete()
+    db.query(EventInstance).delete()
+    db.query(EventConfig).delete()
+    db.query(CompetitionInstance).delete()
+    db.commit()
+    return {"ok": True}
+
 
 # --- Competitors ---
 
@@ -270,6 +329,38 @@ def list_competitors(db: Session = Depends(get_db)):
 @app.get("/competitors/by-org/{org_id}")
 def list_competitors_by_org(org_id: int, db: Session = Depends(get_db)):
     return db.query(Competitor).filter(Competitor.org_id == org_id).all()
+
+class CompetitorUpdate(BaseModel):
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
+    birth_year: Optional[int] = None
+    gender: Optional[str] = None
+
+@app.put("/competitors/{competitor_id}")
+def update_competitor(competitor_id: int, comp: CompetitorUpdate, db: Session = Depends(get_db)):
+    db_obj = db.query(Competitor).filter(Competitor.id == competitor_id).first()
+    if not db_obj:
+        return {"error": "Not found"}
+    if comp.first_name is not None:
+        db_obj.first_name = comp.first_name
+    if comp.last_name is not None:
+        db_obj.last_name = comp.last_name
+    if comp.birth_year is not None:
+        db_obj.birth_year = comp.birth_year
+    if comp.gender is not None:
+        db_obj.gender = comp.gender
+    db.commit()
+    db.refresh(db_obj)
+    return db_obj
+
+@app.delete("/competitors/{competitor_id}")
+def delete_competitor(competitor_id: int, db: Session = Depends(get_db)):
+    db_obj = db.query(Competitor).filter(Competitor.id == competitor_id).first()
+    if not db_obj:
+        return {"error": "Not found"}
+    db.delete(db_obj)
+    db.commit()
+    return {"ok": True}
 
 
 # --- Results ---

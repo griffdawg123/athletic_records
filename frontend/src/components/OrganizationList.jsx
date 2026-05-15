@@ -11,7 +11,7 @@ function OrganizationList() {
 
   return (
     <div>
-      <Typography variant="h4" sx={{ color: 'black' }}>Organizations</Typography>
+      <Typography variant="h4" >Organizations</Typography>
       <Button variant="contained">Add Organization</Button>
       <List>
         {orgs.map(o => (

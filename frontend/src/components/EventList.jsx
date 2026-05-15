@@ -28,7 +28,7 @@ function EventList() {
 
   return (
     <div>
-      <Typography variant="h4" sx={{ color: 'black' }}>Events</Typography>
+      <Typography variant="h4" >Events</Typography>
       <Button variant="contained" onClick={() => setOpen(true)}>Add Event</Button>
       <List>
         {events.map(e => (
@@ -39,7 +39,7 @@ function EventList() {
       </List>
 
       <Dialog open={open} onClose={() => setOpen(false)}>
-        <DialogTitle sx={{ color: 'black' }}>Add Event</DialogTitle>
+        <DialogTitle >Add Event</DialogTitle>
         <DialogContent>
           <TextField
             autoFocus

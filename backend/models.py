@@ -30,6 +30,7 @@ class EventTemplate(Base):
     score_type = Column(String, nullable=False)
     scoring_method = Column(String, nullable=False)
     max_attempts = Column(Integer, nullable=False)
+    unit = Column(String, nullable=True)
 
     competition_type = relationship("CompetitionType", back_populates="event_templates")
 
@@ -54,6 +55,7 @@ class EventConfig(Base):
     scoring_method = Column(String, nullable=False)
     max_attempts = Column(Integer, nullable=False)
     sort_order = Column(Integer, nullable=False)
+    unit = Column(String, nullable=True)
 
     competition = relationship("Competition", back_populates="event_configs")
 
@@ -76,6 +78,7 @@ class EventInstance(Base):
     event_config_id = Column(Integer, ForeignKey("event_configs.id"), nullable=False)
     heat = Column(String, nullable=True)
     year_group = Column(String, nullable=True)
+    gender = Column(String, nullable=True)
     is_closed = Column(Boolean, default=False)
 
     competition_instance = relationship("CompetitionInstance", back_populates="event_instances")
@@ -89,7 +92,8 @@ class Competitor(Base):
     org_id = Column(Integer, ForeignKey("organizations.id"), nullable=False)
     first_name = Column(String, nullable=False)
     last_name = Column(String, nullable=False)
-    date_of_birth = Column(String, nullable=True)
+    birth_year = Column(Integer, nullable=True)
+    gender = Column(String, nullable=True)
 
     organization = relationship("Organization", back_populates="competitors")
     results = relationship("Result", back_populates="competitor")

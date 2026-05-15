@@ -1,16 +1,19 @@
 import { Typography, Card, CardContent, Grid, Button, Dialog, DialogTitle, DialogContent, TextField, DialogActions, MenuItem, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper } from '@mui/material'
 import { useEffect, useState } from 'react'
+import { useOrg } from '../OrgContext'
 
 function CompetitionTypes() {
+  const { setOrg } = useOrg()
   const [types, setTypes] = useState([])
   const [templates, setTemplates] = useState([])
   const [openType, setOpenType] = useState(false)
   const [openTemplate, setOpenTemplate] = useState(false)
   const [typeName, setTypeName] = useState('')
   const [selectedType, setSelectedType] = useState(null)
-  const [templateForm, setTemplateForm] = useState({ competition_type_id: '', name: '', score_type: 'time', scoring_method: 'min', max_attempts: 1 })
+  const [templateForm, setTemplateForm] = useState({ competition_type_id: '', name: '', score_type: 'time', scoring_method: 'min', max_attempts: 1, unit: '' })
 
   useEffect(() => {
+    setOrg(null)
     fetch('http://localhost:8000/competition-types')
       .then(res => res.json())
       .then(setTypes)
@@ -43,7 +46,7 @@ function CompetitionTypes() {
       .then(t => {
         setTemplates(prev => [...prev, t])
         setOpenTemplate(false)
-        setTemplateForm({ competition_type_id: '', name: '', score_type: 'time', scoring_method: 'min', max_attempts: 1 })
+        setTemplateForm({ competition_type_id: '', name: '', score_type: 'time', scoring_method: 'min', max_attempts: 1, unit: '' })
       })
   }
 
@@ -53,7 +56,7 @@ function CompetitionTypes() {
 
   return (
     <div>
-      <Typography variant="h4" sx={{ color: 'black' }}>Competition Types</Typography>
+      <Typography variant="h4" >Competition Types</Typography>
       <Button variant="contained" onClick={() => setOpenType(true)} sx={{ mb: 2, mr: 1 }}>New Type</Button>
       <Button variant="outlined" onClick={() => setOpenTemplate(true)} sx={{ mb: 2 }}>New Event Template</Button>
 
@@ -65,7 +68,7 @@ function CompetitionTypes() {
               onClick={() => setSelectedType(selectedType?.id === t.id ? null : t)}
             >
               <CardContent>
-                <Typography variant="h6" sx={{ color: 'black' }}>{t.name}</Typography>
+                <Typography variant="h6" >{t.name}</Typography>
                 <Typography variant="body2" color="text.secondary">{templates.filter(x => x.competition_type_id === t.id).length} events</Typography>
               </CardContent>
             </Card>
@@ -75,16 +78,17 @@ function CompetitionTypes() {
 
       {selectedType && (
         <>
-          <Typography variant="h5" sx={{ color: 'black' }}>Event Templates for {selectedType.name}</Typography>
+          <Typography variant="h5" >Event Templates for {selectedType.name}</Typography>
           {filteredTemplates.length > 0 ? (
             <TableContainer component={Paper}>
               <Table size="small">
                 <TableHead>
                   <TableRow>
                     <TableCell>Name</TableCell>
-                    <TableCell>Score Type</TableCell>
-                    <TableCell>Scoring</TableCell>
-                    <TableCell>Max Attempts</TableCell>
+                <TableCell>Score Type</TableCell>
+                <TableCell>Unit</TableCell>
+                <TableCell>Scoring</TableCell>
+                <TableCell>Max Attempts</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -92,6 +96,7 @@ function CompetitionTypes() {
                     <TableRow key={et.id}>
                       <TableCell>{et.name}</TableCell>
                       <TableCell>{et.score_type}</TableCell>
+                      <TableCell>{et.unit || '-'}</TableCell>
                       <TableCell>{et.scoring_method}</TableCell>
                       <TableCell>{et.max_attempts}</TableCell>
                     </TableRow>
@@ -106,7 +111,7 @@ function CompetitionTypes() {
       )}
 
       <Dialog open={openType} onClose={() => setOpenType(false)}>
-        <DialogTitle sx={{ color: 'black' }}>New Competition Type</DialogTitle>
+        <DialogTitle >New Competition Type</DialogTitle>
         <DialogContent>
           <TextField autoFocus label="Name" fullWidth sx={{ mt: 1 }} value={typeName} onChange={e => setTypeName(e.target.value)} />
         </DialogContent>
@@ -117,7 +122,7 @@ function CompetitionTypes() {
       </Dialog>
 
       <Dialog open={openTemplate} onClose={() => setOpenTemplate(false)}>
-        <DialogTitle sx={{ color: 'black' }}>New Event Template</DialogTitle>
+        <DialogTitle >New Event Template</DialogTitle>
         <DialogContent>
           <TextField label="Competition Type" select fullWidth sx={{ mt: 1 }} value={templateForm.competition_type_id} onChange={e => setTemplateForm(f => ({ ...f, competition_type_id: parseInt(e.target.value) }))}>
             {types.map(t => (
@@ -134,6 +139,13 @@ function CompetitionTypes() {
             <MenuItem value="max">Max (best distance)</MenuItem>
             <MenuItem value="sum">Sum</MenuItem>
             <MenuItem value="average">Average</MenuItem>
+          </TextField>
+          <TextField label="Unit" select fullWidth sx={{ mt: 2 }} value={templateForm.unit} onChange={e => setTemplateForm(f => ({ ...f, unit: e.target.value }))}>
+            <MenuItem value="">Auto</MenuItem>
+            <MenuItem value="s">Seconds (s)</MenuItem>
+            <MenuItem value="min">Minutes (min)</MenuItem>
+            <MenuItem value="m">Meters (m)</MenuItem>
+            <MenuItem value="cm">Centimeters (cm)</MenuItem>
           </TextField>
           <TextField label="Max Attempts" type="number" fullWidth sx={{ mt: 2 }} value={templateForm.max_attempts} onChange={e => setTemplateForm(f => ({ ...f, max_attempts: parseInt(e.target.value) }))} />
         </DialogContent>
