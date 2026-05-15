@@ -1,6 +1,7 @@
 import { Typography, Card, CardContent, Grid, Button, Dialog, DialogTitle, DialogContent, TextField, DialogActions, MenuItem, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper, Chip } from '@mui/material'
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
+import API_BASE from '../api'
 
 const AGE_GROUPS = [
   { value: '', label: 'Open (all ages)' },
@@ -33,15 +34,15 @@ function CompetitionInstancePage() {
   const [resultForm, setResultForm] = useState({ competitor_id: '', attempt_number: 1, value: '' })
 
   useEffect(() => {
-    fetch(`http://localhost:8000/competition-instances/${ciId}`)
+    fetch(`${API_BASE}/competition-instances/${ciId}`)
       .then(res => res.json())
       .then(setInstance)
-    fetch(`http://localhost:8000/event-instances/by-instance/${ciId}`)
+    fetch(`${API_BASE}/event-instances/by-instance/${ciId}`)
       .then(res => res.json())
       .then(data => {
         setEvents(data)
         data.forEach(ei => {
-          fetch(`http://localhost:8000/rankings/${ei.id}`)
+          fetch(`${API_BASE}/rankings/${ei.id}`)
             .then(r => r.json())
             .then(r => setRankings(prev => ({ ...prev, [ei.id]: r })))
         })
@@ -51,29 +52,23 @@ function CompetitionInstancePage() {
   useEffect(() => {
     if (!instance) return
     const compId = instance.competition_id
-    fetch(`http://localhost:8000/event-configs/by-competition/${compId}`)
+    fetch(`${API_BASE}/event-configs/by-competition/${compId}`)
       .then(res => res.json())
       .then(setEventConfigs)
-    fetch(`http://localhost:8000/competitions/${compId}`)
+    fetch(`${API_BASE}/competitions/${compId}`)
       .then(res => res.json())
       .then(comp => {
-        fetch(`http://localhost:8000/competitors/by-org/${comp.org_id}`)
+        fetch(`${API_BASE}/competitors/by-org/${comp.org_id}`)
           .then(r => r.json())
           .then(setCompetitors)
       })
   }, [instance])
 
   const handleCreateEvent = () => {
-    fetch('http://localhost:8000/event-instances', {
+    fetch(`${API_BASE}/event-instances`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        competition_instance_id: parseInt(ciId),
-        event_config_id: parseInt(form.event_config_id),
-        heat: form.heat || null,
-        year_group: form.year_group || null,
-        gender: form.gender || null,
-      }),
+      body: JSON.stringify({ ...form, competition_instance_id: parseInt(ciId), event_config_id: parseInt(form.event_config_id) }),
     })
       .then(res => res.json())
       .then(ei => {
@@ -84,7 +79,7 @@ function CompetitionInstancePage() {
   }
 
   const handleAddResult = () => {
-    fetch('http://localhost:8000/results', {
+    fetch(`${API_BASE}/results`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -96,7 +91,7 @@ function CompetitionInstancePage() {
     })
       .then(res => res.json())
       .then(() => {
-        fetch(`http://localhost:8000/rankings/${selectedEvent.id}`)
+        fetch(`${API_BASE}/rankings/${selectedEvent.id}`)
           .then(r => r.json())
           .then(r => setRankings(prev => ({ ...prev, [selectedEvent.id]: r })))
         setResultForm({ competitor_id: '', attempt_number: 1, value: '' })
@@ -104,7 +99,7 @@ function CompetitionInstancePage() {
   }
 
   const handleClose = (eiId) => {
-    fetch(`http://localhost:8000/event-instances/${eiId}/close`, { method: 'PUT' })
+    fetch(`${API_BASE}/event-instances/${eiId}/close`, { method: 'PUT' })
       .then(() => {
         setEvents(prev => prev.map(e => e.id === eiId ? { ...e, is_closed: true } : e))
       })
@@ -112,7 +107,7 @@ function CompetitionInstancePage() {
 
   const handleDeleteEvent = (eiId) => {
     if (!confirm('Delete this event instance and all its results? This cannot be undone.')) return
-    fetch(`http://localhost:8000/event-instances/${eiId}`, { method: 'DELETE' })
+    fetch(`${API_BASE}/event-instances/${eiId}`, { method: 'DELETE' })
       .then(() => setEvents(prev => prev.filter(e => e.id !== eiId)))
   }
 

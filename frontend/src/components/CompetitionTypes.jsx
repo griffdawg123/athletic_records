@@ -1,6 +1,7 @@
 import { Typography, Card, CardContent, Grid, Button, Dialog, DialogTitle, DialogContent, TextField, DialogActions, MenuItem, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper } from '@mui/material'
 import { useEffect, useState } from 'react'
 import { useOrg } from '../OrgContext'
+import API_BASE from '../api'
 
 function CompetitionTypes() {
   const { setOrg } = useOrg()
@@ -14,16 +15,16 @@ function CompetitionTypes() {
 
   useEffect(() => {
     setOrg(null)
-    fetch('http://localhost:8000/competition-types')
+    fetch(`${API_BASE}/competition-types`)
       .then(res => res.json())
       .then(setTypes)
-    fetch('http://localhost:8000/event-templates')
+    fetch(`${API_BASE}/event-templates`)
       .then(res => res.json())
       .then(setTemplates)
   }, [])
 
   const handleCreateType = () => {
-    fetch('http://localhost:8000/competition-types', {
+    fetch(`${API_BASE}/competition-types`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: typeName }),
@@ -37,7 +38,7 @@ function CompetitionTypes() {
   }
 
   const handleCreateTemplate = () => {
-    fetch('http://localhost:8000/event-templates', {
+    fetch(`${API_BASE}/event-templates`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(templateForm),

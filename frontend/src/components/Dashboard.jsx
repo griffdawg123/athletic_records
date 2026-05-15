@@ -2,6 +2,7 @@ import { Typography, Card, CardContent, CardActionArea, Grid, Button, Dialog, Di
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useOrg } from '../OrgContext'
+import API_BASE from '../api'
 
 function Dashboard() {
   const [orgs, setOrgs] = useState([])
@@ -12,13 +13,13 @@ function Dashboard() {
 
   useEffect(() => {
     setOrg(null)
-    fetch('http://localhost:8000/organizations')
+    fetch(`${API_BASE}/organizations`)
       .then(res => res.json())
       .then(setOrgs)
   }, [])
 
-  const handleCreate = () => {
-    fetch('http://localhost:8000/organizations', {
+  const handleCreateOrg = () => {
+    fetch(`${API_BASE}/organizations`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name }),

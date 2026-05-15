@@ -1,5 +1,6 @@
 import { Typography, List, ListItem, ListItemText, Button, Dialog, DialogTitle, DialogContent, TextField, DialogActions, MenuItem } from '@mui/material'
 import { useEffect, useState } from 'react'
+import API_BASE from '../api'
 
 function EventList() {
   const [events, setEvents] = useState([])
@@ -7,13 +8,13 @@ function EventList() {
   const [form, setForm] = useState({ name: '', measurement_unit: '' })
 
   useEffect(() => {
-    fetch('http://localhost:8000/events')
+    fetch(`${API_BASE}/events`)
       .then(res => res.json())
-      .then(data => setEvents(data))
+      .then(setEvents)
   }, [])
 
-  const handleSubmit = () => {
-    fetch('http://localhost:8000/events', {
+  const handleCreate = () => {
+    fetch(`${API_BASE}/events`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(form),

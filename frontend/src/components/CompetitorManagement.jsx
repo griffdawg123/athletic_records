@@ -1,12 +1,14 @@
-import { Typography, Button, Dialog, DialogTitle, DialogContent, TextField, DialogActions, MenuItem, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper, TablePagination } from '@mui/material'
-import { useEffect, useState } from 'react'
+import { Typography, Button, Dialog, DialogTitle, DialogContent, TextField, DialogActions, MenuItem, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper, TablePagination, Snackbar, Alert } from '@mui/material'
+import { useEffect, useState, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useOrg } from '../OrgContext'
+import API_BASE from '../api'
 
 function CompetitorManagement() {
   const { orgId } = useParams()
   const navigate = useNavigate()
   const { setOrg } = useOrg()
+  const fileRef = useRef(null)
   const [org, setLocalOrg] = useState(null)
   const [competitors, setCompetitors] = useState([])
   const [search, setSearch] = useState('')
@@ -15,15 +17,16 @@ function CompetitorManagement() {
   const [form, setForm] = useState({ first_name: '', last_name: '', birth_year: '', gender: '' })
   const [page, setPage] = useState(0)
   const [rowsPerPage, setRowsPerPage] = useState(10)
+  const [uploadMsg, setUploadMsg] = useState(null)
 
   useEffect(() => {
-    fetch(`http://localhost:8000/organizations/${orgId}`)
+    fetch(`${API_BASE}/organizations/${orgId}`)
       .then(res => res.json())
       .then(data => {
         setLocalOrg(data)
         setOrg({ id: data.id, name: data.name, icon: data.icon })
       })
-    fetch(`http://localhost:8000/competitors/by-org/${orgId}`)
+    fetch(`${API_BASE}/competitors/by-org/${orgId}`)
       .then(res => res.json())
       .then(setCompetitors)
   }, [orgId, setOrg])
@@ -59,7 +62,7 @@ function CompetitorManagement() {
     }
 
     if (editing) {
-      fetch(`http://localhost:8000/competitors/${editing.id}`, {
+      fetch(`${API_BASE}/competitors/${editing.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
@@ -70,7 +73,7 @@ function CompetitorManagement() {
           setOpen(false)
         })
     } else {
-      fetch('http://localhost:8000/competitors', {
+      fetch(`${API_BASE}/competitors`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ org_id: parseInt(orgId), ...body }),
@@ -85,15 +88,39 @@ function CompetitorManagement() {
 
   const handleDelete = (id) => {
     if (!confirm('Delete this competitor? This cannot be undone.')) return
-    fetch(`http://localhost:8000/competitors/${id}`, { method: 'DELETE' })
+    fetch(`${API_BASE}/competitors/${id}`, { method: 'DELETE' })
       .then(() => setCompetitors(prev => prev.filter(c => c.id !== id)))
+  }
+
+  const handleUpload = (e) => {
+    const file = e.target.files[0]
+    if (!file) return
+    const formData = new FormData()
+    formData.append('file', file)
+    fetch(`${API_BASE}/competitors/upload/${orgId}`, {
+      method: 'POST',
+      body: formData,
+    })
+      .then(res => res.ok ? res.json() : Promise.reject('Upload failed'))
+      .then(created => {
+        setCompetitors(prev => [...prev, ...created])
+        setUploadMsg(`Imported ${created.length} competitors.`)
+        fileRef.current.value = ''
+      })
+      .catch(() => {
+        setUploadMsg('Upload failed. Make sure the CSV has first_name and last_name columns.')
+        fileRef.current.value = ''
+      })
   }
 
   return (
     <div>
       <Typography variant="h4">{org?.name || 'Competitors'} — Management</Typography>
       <Button variant="outlined" onClick={() => navigate(`/organizations/${orgId}`)} sx={{ mb: 2, mr: 1 }}>← Back</Button>
-      <Button variant="contained" onClick={handleOpenAdd} sx={{ mb: 2 }}>Add Competitor</Button>
+      <Button variant="contained" onClick={handleOpenAdd} sx={{ mb: 2, mr: 1 }}>Add Competitor</Button>
+      <Button variant="outlined" component="label" sx={{ mb: 2 }}>Upload CSV
+        <input ref={fileRef} type="file" accept=".csv" hidden onChange={handleUpload} />
+      </Button>
 
       <TextField
         placeholder="Search competitors..."
@@ -159,6 +186,10 @@ function CompetitorManagement() {
           <Button onClick={handleSave} variant="contained">{editing ? 'Save' : 'Add'}</Button>
         </DialogActions>
       </Dialog>
+
+      <Snackbar open={!!uploadMsg} autoHideDuration={4000} onClose={() => setUploadMsg(null)}>
+        <Alert severity={uploadMsg?.startsWith('Imported') ? 'success' : 'error'} onClose={() => setUploadMsg(null)}>{uploadMsg}</Alert>
+      </Snackbar>
     </div>
   )
 }

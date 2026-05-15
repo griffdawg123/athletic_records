@@ -30,7 +30,7 @@ function NavBar({ mode, toggleMode }) {
           />
         )}
         <Button color="inherit" component={Link} to="/" sx={{ ml: 'auto' }}>Dashboard</Button>
-        <Button color="inherit" component={Link} to="/leaderboard">Leaderboard</Button>
+        {org && <Button color="inherit" component={Link} to={`/organizations/${org.id}/leaderboard`}>Leaderboard</Button>}
         <Button color="inherit" component={Link} to="/competition-types">Templates</Button>
         <IconButton onClick={toggleMode} color="inherit" sx={{ ml: 1 }}>
           {mode === 'dark' ? '☀️' : '🌙'}
@@ -69,12 +69,12 @@ function App() {
       <Container sx={{ mt: 2 }}>
         <Routes>
           <Route path="/" element={<Dashboard />} />
-          <Route path="/leaderboard" element={<Leaderboard />} />
           <Route path="/organizations/:orgId" element={<OrgDetail />} />
+          <Route path="/organizations/:orgId/leaderboard" element={<Leaderboard />} />
+          <Route path="/organizations/:orgId/competitors" element={<CompetitorManagement />} />
           <Route path="/competitions/:compId" element={<CompetitionPage />} />
           <Route path="/competition-instances/:ciId" element={<CompetitionInstancePage />} />
           <Route path="/competition-types" element={<CompetitionTypes />} />
-          <Route path="/organizations/:orgId/competitors" element={<CompetitorManagement />} />
         </Routes>
       </Container>
     </BrowserRouter>

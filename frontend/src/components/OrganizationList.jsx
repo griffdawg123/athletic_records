@@ -1,10 +1,11 @@
 import { Typography, List, ListItem, ListItemText, Button } from '@mui/material'
 import { useEffect, useState } from 'react'
+import API_BASE from '../api'
 
 function OrganizationList() {
   const [orgs, setOrgs] = useState([])  
   useEffect(() => {
-    fetch('http://localhost:8000/organizations')
+    fetch(`${API_BASE}/organizations`)
       .then(res => res.json())
       .then(data => setOrgs(data))
   }, [])

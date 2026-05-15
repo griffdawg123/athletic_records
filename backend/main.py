@@ -1,10 +1,11 @@
-from fastapi import FastAPI, Depends
+from fastapi import FastAPI, Depends, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, Session
 from models import Base, Organization, Competitor, CompetitionType, EventTemplate, Competition, EventConfig, CompetitionInstance, EventInstance, Result
 from pydantic import BaseModel
 from typing import Optional
+import csv, io
 
 app = FastAPI(title="Athletic Records API")
 
@@ -187,8 +188,11 @@ def create_event_config(ec: EventConfigCreate, db: Session = Depends(get_db)):
 @app.post("/competitions/{comp_id}/seed-events")
 def seed_event_configs(comp_id: int, competition_type_id: int, db: Session = Depends(get_db)):
     templates = db.query(EventTemplate).filter(EventTemplate.competition_type_id == competition_type_id).all()
+    existing = {ec.name for ec in db.query(EventConfig).filter(EventConfig.competition_id == comp_id).all()}
     configs = []
     for t in templates:
+        if t.name in existing:
+            continue
         config = EventConfig(
             competition_id=comp_id,
             name=t.name,
@@ -330,6 +334,29 @@ def list_competitors(db: Session = Depends(get_db)):
 def list_competitors_by_org(org_id: int, db: Session = Depends(get_db)):
     return db.query(Competitor).filter(Competitor.org_id == org_id).all()
 
+@app.post("/competitors/upload/{org_id}")
+def upload_competitors(org_id: int, file: UploadFile = File(...), db: Session = Depends(get_db)):
+    contents = file.file.read()
+    reader = csv.DictReader(io.StringIO(contents.decode()))
+    created = []
+    for row in reader:
+        first = row.get("first_name", "").strip()
+        last = row.get("last_name", "").strip()
+        if not first or not last:
+            continue
+        birth_raw = row.get("birth_year", "").strip()
+        birth = int(birth_raw) if birth_raw.isdigit() else None
+        gender = row.get("gender", "").strip().lower() or None
+        if gender not in ("boys", "girls"):
+            gender = None
+        comp = Competitor(org_id=org_id, first_name=first, last_name=last, birth_year=birth, gender=gender)
+        db.add(comp)
+        created.append(comp)
+    db.commit()
+    for c in created:
+        db.refresh(c)
+    return created
+
 class CompetitorUpdate(BaseModel):
     first_name: Optional[str] = None
     last_name: Optional[str] = None
@@ -422,13 +449,24 @@ def get_rankings(event_instance_id: int, db: Session = Depends(get_db)):
 
 
 @app.get("/leaderboard/{org_id}")
-def get_leaderboard(org_id: int, event_name: str, db: Session = Depends(get_db)):
+def get_leaderboard(org_id: int, event_name: str, year_group: Optional[str] = None, gender: Optional[str] = None, db: Session = Depends(get_db)):
     configs = db.query(EventConfig).filter(EventConfig.name == event_name).all()
     config_ids = [c.id for c in configs]
 
-    instances = db.query(EventInstance).filter(EventInstance.event_config_id.in_(config_ids)).all()
+    query = db.query(EventInstance).filter(EventInstance.event_config_id.in_(config_ids))
+    if year_group:
+        query = query.filter(EventInstance.year_group == year_group)
+    if gender:
+        query = query.filter(EventInstance.gender == gender)
+
+    instances = query.all()
     if not instances:
         return []
+
+    ei_to_year = {}
+    for ei in instances:
+        ci = db.query(CompetitionInstance).filter(CompetitionInstance.id == ei.competition_instance_id).first()
+        ei_to_year[ei.id] = ci.year if ci else 0
 
     instance_ids = [i.id for i in instances]
 
@@ -437,18 +475,20 @@ def get_leaderboard(org_id: int, event_name: str, db: Session = Depends(get_db))
     comp_ids = set(r.competitor_id for r in results)
     competitors = {c.id: c for c in db.query(Competitor).filter(Competitor.id.in_(comp_ids), Competitor.org_id == org_id).all()}
 
-    scores = {}
+    yearly_scores = {}
     for r in results:
         if r.competitor_id not in competitors:
             continue
-        if r.competitor_id not in scores:
-            scores[r.competitor_id] = []
-        scores[r.competitor_id].append(r.value)
+        year = ei_to_year.get(r.event_instance_id, 0)
+        key = (r.competitor_id, year)
+        if key not in yearly_scores:
+            yearly_scores[key] = []
+        yearly_scores[key].append(r.value)
 
     scoring = db.query(EventConfig).filter(EventConfig.id == config_ids[0]).first()
 
     ranked = []
-    for comp_id, values in scores.items():
+    for (comp_id, year), values in yearly_scores.items():
         if scoring.scoring_method == "min":
             score = min(values)
         elif scoring.scoring_method == "max":
@@ -464,6 +504,7 @@ def get_leaderboard(org_id: int, event_name: str, db: Session = Depends(get_db))
         ranked.append({
             "competitor_id": comp_id,
             "competitor_name": f"{c.first_name} {c.last_name}",
+            "year": year,
             "score": round(score, 3),
         })
 

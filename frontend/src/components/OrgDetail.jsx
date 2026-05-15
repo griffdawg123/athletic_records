@@ -2,6 +2,7 @@ import { Typography, Card, CardContent, CardActionArea, Grid, Button, Dialog, Di
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useOrg } from '../OrgContext'
+import API_BASE from '../api'
 
 function OrgDetail() {
   const { orgId } = useParams()
@@ -14,22 +15,22 @@ function OrgDetail() {
   const [compName, setCompName] = useState('')
 
   useEffect(() => {
-    fetch(`http://localhost:8000/organizations/${orgId}`)
+    fetch(`${API_BASE}/organizations/${orgId}`)
       .then(res => res.json())
       .then(data => {
         setLocalOrg(data)
         setOrg({ id: data.id, name: data.name, icon: data.icon })
       })
-    fetch(`http://localhost:8000/competitions/by-org/${orgId}`)
+    fetch(`${API_BASE}/competitions/by-org/${orgId}`)
       .then(res => res.json())
       .then(setCompetitions)
-    fetch(`http://localhost:8000/competitors/by-org/${orgId}`)
+    fetch(`${API_BASE}/competitors/by-org/${orgId}`)
       .then(res => res.json())
       .then(setCompetitors)
   }, [orgId, setOrg])
 
   const handleCreateCompetition = () => {
-    fetch('http://localhost:8000/competitions', {
+    fetch(`${API_BASE}/competitions`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ org_id: parseInt(orgId), name: compName }),
@@ -65,7 +66,8 @@ function OrgDetail() {
       </Grid>
 
       <Typography variant="h5" sx={{ mt: 3 }}>Competitors</Typography>
-      <Button variant="contained" component={Link} to={`/organizations/${orgId}/competitors`} sx={{ mb: 2 }}>Manage Competitors</Button>
+      <Button variant="contained" component={Link} to={`/organizations/${orgId}/competitors`} sx={{ mb: 2, mr: 2 }}>Manage Competitors</Button>
+      <Button variant="outlined" component={Link} to={`/organizations/${orgId}/leaderboard`} sx={{ mb: 2 }}>Leaderboard</Button>
       <Grid container spacing={2}>
         {competitors.slice(0, 6).map(c => (
           <Grid size={{ xs: 12, sm: 6, md: 4 }} key={c.id}>

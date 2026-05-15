@@ -1,6 +1,7 @@
 import { Typography, Card, CardContent, CardActionArea, Grid, Button, Dialog, DialogTitle, DialogContent, TextField, DialogActions, MenuItem, Chip, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper, CircularProgress } from '@mui/material'
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
+import API_BASE from '../api'
 
 function CompetitionPage() {
   const { compId } = useParams()
@@ -18,10 +19,10 @@ function CompetitionPage() {
 
   useEffect(() => {
     Promise.all([
-      fetch(`http://localhost:8000/competitions/${compId}`).then(r => r.json()),
-      fetch(`http://localhost:8000/competition-instances/by-competition/${compId}`).then(r => r.json()),
-      fetch(`http://localhost:8000/event-configs/by-competition/${compId}`).then(r => r.json()),
-      fetch('http://localhost:8000/competition-types').then(r => r.json()),
+      fetch(`${API_BASE}/competitions/${compId}`).then(r => r.json()),
+      fetch(`${API_BASE}/competition-instances/by-competition/${compId}`).then(r => r.json()),
+      fetch(`${API_BASE}/event-configs/by-competition/${compId}`).then(r => r.json()),
+      fetch(`${API_BASE}/competition-types`).then(r => r.json()),
     ]).then(([comp, insts, configs, types]) => {
       setCompetition(comp)
       setInstances(insts)
@@ -31,7 +32,7 @@ function CompetitionPage() {
   }, [compId])
 
   const handleCreateInstance = () => {
-    fetch('http://localhost:8000/competition-instances', {
+    fetch(`${API_BASE}/competition-instances`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ competition_id: parseInt(compId), year }),
@@ -44,9 +45,10 @@ function CompetitionPage() {
   }
 
   const handleSeed = () => {
-    fetch(`http://localhost:8000/competitions/${compId}/seed-events?competition_type_id=${parseInt(seedTypeId)}`, {
+    fetch(`${API_BASE}/competitions/${compId}/seed-events?competition_type_id=${parseInt(seedTypeId)}`, {
       method: 'POST',
     })
+      .then(() => fetch(`${API_BASE}/event-configs/by-competition/${compId}`))
       .then(res => res.json())
       .then(configs => {
         setEventConfigs(configs)
@@ -56,7 +58,7 @@ function CompetitionPage() {
   }
 
   const handleAddEvent = () => {
-    fetch('http://localhost:8000/event-configs', {
+    fetch(`${API_BASE}/event-configs`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ competition_id: parseInt(compId), ...eventForm, sort_order: parseInt(eventForm.sort_order) }),
@@ -71,20 +73,20 @@ function CompetitionPage() {
 
   const handleDeleteEventConfig = (ecId) => {
     if (!confirm('Delete this event config? This will remove it from all instances.')) return
-    fetch(`http://localhost:8000/event-configs/${ecId}`, { method: 'DELETE' })
+    fetch(`${API_BASE}/event-configs/${ecId}`, { method: 'DELETE' })
       .then(() => setEventConfigs(prev => prev.filter(ec => ec.id !== ecId)))
   }
 
   const handleDeleteInstance = (instId) => {
     if (!confirm('Delete this competition instance and all its events? This cannot be undone.')) return
-    fetch(`http://localhost:8000/competition-instances/${instId}`, { method: 'DELETE' })
+    fetch(`${API_BASE}/competition-instances/${instId}`, { method: 'DELETE' })
       .then(() => setInstances(prev => prev.filter(i => i.id !== instId)))
   }
 
   const handleReset = () => {
     if (!confirm('Delete ALL event configs, instances, events, and results for this competition? This cannot be undone.')) return
     if (!confirm('Are you sure? All event data will be permanently lost.')) return
-    fetch('http://localhost:8000/reset', { method: 'DELETE' })
+    fetch(`${API_BASE}/reset`, { method: 'DELETE' })
       .then(() => {
         setEventConfigs([])
         setInstances([])

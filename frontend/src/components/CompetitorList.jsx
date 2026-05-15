@@ -1,5 +1,6 @@
 import { Typography, List, ListItem, ListItemText, Button, Dialog, DialogTitle, DialogContent, TextField, DialogActions } from '@mui/material'
 import { useEffect, useState } from 'react'
+import API_BASE from '../api'
 
 function CompetitorList() {
   const [competitors, setCompetitors] = useState([])
@@ -7,13 +8,13 @@ function CompetitorList() {
   const [form, setForm] = useState({ first_name: '', last_name: '', date_of_birth: '' })
 
   useEffect(() => {
-    fetch('http://localhost:8000/competitors')
+    fetch(`${API_BASE}/competitors`)
       .then(res => res.json())
-      .then(data => setCompetitors(data))
+      .then(setCompetitors)
   }, [])
 
-  const handleSubmit = () => {
-    fetch('http://localhost:8000/competitors', {
+  const handleCreate = () => {
+    fetch(`${API_BASE}/competitors`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
