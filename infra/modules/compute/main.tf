@@ -12,12 +12,10 @@ resource "aws_instance" "app" {
   }
 
   user_data_base64 = base64encode(templatefile("${path.module}/user_data.sh", {
-    env               = var.env
-    db_host           = var.db_endpoint
-    db_name           = var.db_name
-    db_user           = var.db_user
-    db_password       = var.db_password
-    frontend_api_url  = "http://${var.frontend_dns != "" ? var.frontend_dns : "localhost:8000"}"
+    env              = var.env
+    db_user          = var.db_user
+    db_password      = var.db_password
+    frontend_api_url = "http://${var.frontend_dns != "" ? var.frontend_dns : "localhost:8000"}"
   }))
 
   tags = { Name = "${var.env}-app-server" }

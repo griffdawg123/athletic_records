@@ -57,7 +57,7 @@ function Dashboard() {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setOpen(false)}>Cancel</Button>
-          <Button onClick={handleCreate} variant="contained">Create</Button>
+          <Button onClick={handleCreateOrg} variant="contained">Create</Button>
         </DialogActions>
       </Dialog>
     </div>

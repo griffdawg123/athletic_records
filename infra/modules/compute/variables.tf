@@ -29,16 +29,6 @@ variable "root_volume_size" {
   default     = 20
 }
 
-variable "db_endpoint" {
-  description = "RDS endpoint for the app"
-  type        = string
-}
-
-variable "db_name" {
-  description = "Database name"
-  type        = string
-}
-
 variable "db_user" {
   description = "Database user"
   type        = string
